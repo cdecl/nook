@@ -1,5 +1,6 @@
 <template>
   <div class="clock-card">
+    <span class="app-version">v{{ appVersion }}</span>
     <div class="clock-face-wrap">
       <svg viewBox="0 0 220 220" class="clock-svg" aria-label="스위스 몬데인 아날로그 시계">
         <defs>
@@ -113,6 +114,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import pkg from '../../package.json'
 
 const props = defineProps({
   now: {
@@ -120,6 +122,8 @@ const props = defineProps({
     required: true
   }
 })
+
+const appVersion = pkg.version
 
 const secondAngle = computed(() => props.now.getSeconds() * 6)
 const minuteAngle = computed(
@@ -140,6 +144,7 @@ const digitalTime = computed(() => {
 
 <style scoped>
 .clock-card {
+  position: relative;
   background: #151b26;
   border: 1px solid #243044;
   border-radius: 20px;
@@ -149,6 +154,20 @@ const digitalTime = computed(() => {
   align-items: center;
   justify-content: center;
   overflow: hidden;
+}
+
+.app-version {
+  position: absolute;
+  top: 10px;
+  left: 14px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
 }
 
 .clock-face-wrap {
