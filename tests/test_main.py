@@ -1,9 +1,14 @@
+from pathlib import Path
+
+import pytest
 from fastapi.testclient import TestClient
 
-from main import _build_weather_payload, app, describe_wmo_code
+from app.main import _build_weather_payload, app, describe_wmo_code
 
 
 client = TestClient(app)
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def test_health():
@@ -58,6 +63,10 @@ def test_build_weather_payload():
     assert payload["daily"][0]["temp_min"] == -3
 
 
+@pytest.mark.skipif(
+    not (ROOT / "dist" / "index.html").exists(),
+    reason="frontend build not found (run `npm run build`)",
+)
 def test_serves_frontend_index():
     resp = client.get("/")
     assert resp.status_code == 200

@@ -1,34 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "builds": [
-    {
-      "src": "frontend/package.json",
-      "use": "@vercel/static-build",
-      "config": {
-        "distDir": "dist"
-      }
-    },
-    {
-      "src": "api/index.py",
-      "use": "@vercel/python"
+  "framework": "fastapi",
+  "buildCommand": "npm ci --include=dev && npm run build",
+  "functions": {
+    "app/main.py": {
+      "excludeFiles": "{node_modules/**,.venv/**,.pytest_cache/**,tests/**,**/test_*.py,**/__pycache__/**,**/*.pyc,scripts/**}"
     }
-  ],
-  "routes": [
-    {
-      "src": "/api/(.*)",
-      "dest": "/api/index.py"
-    },
-    {
-      "src": "/assets/(.*)",
-      "dest": "/frontend/assets/$1"
-    },
-    {
-      "src": "/([^/]+\\.(?:png|svg|ico|webmanifest))",
-      "dest": "/frontend/$1"
-    },
-    {
-      "src": "/(.*)",
-      "dest": "/frontend/index.html"
-    }
-  ]
+  }
 }

@@ -4,14 +4,11 @@ import ipaddress
 import os
 import time
 from datetime import datetime
-from pathlib import Path
 from typing import Any
 
 import httpx
 from fastapi import FastAPI, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
 
 app = FastAPI(title="iPad Mini Dashboard API", version="1.0.0")
 
@@ -277,15 +274,8 @@ async def get_weather(
     return payload
 
 
-FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
-if not os.getenv("VERCEL") and FRONTEND_DIST.exists():
-    assets_dir = FRONTEND_DIST / "assets"
-    if assets_dir.exists():
-        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
-
-    @app.get("/{full_path:path}")
-    async def serve_spa(full_path: str) -> FileResponse:
-        target = FRONTEND_DIST / full_path
-        if full_path and target.is_file():
-            return FileResponse(target)
-        return FileResponse(FRONTEND_DIST / "index.html")
+# Vite builds the SPA into `dist/` at the project root. Registering it as a
+# low-priority frontend keeps API routes first and lets Vercel promote the same
+# build to its CDN in production. `check_dir=False` keeps local API-only runs
+# working before the first frontend build.
+app.frontend("/", directory="dist", check_dir=False)

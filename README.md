@@ -17,53 +17,90 @@
 ## 기술 스택
 
 - **Frontend**: Vue 3, Vite, `@vitejs/plugin-legacy` (`ios >= 10`, `safari >= 10` 하위 호환 번들)
-- **Backend**: Python FastAPI, Uvicorn, httpx (Open-Meteo API 프록시 및 캐싱 + 정적 파일 서빙)
+- **Backend**: Python FastAPI, Uvicorn, httpx (Open-Meteo API 프록시 및 캐싱 + Vite 빌드 결과물 서빙)
+- **Python 의존성 관리**: uv (`pyproject.toml`, `uv.lock`)
+- **배포**: Vercel FastAPI 프레임워크 프리셋 (`app.frontend()`로 `dist/`를 CDN에 연결)
 
 ## 프로젝트 구조
 
+프론트엔드와 백엔드를 분리하지 않고 하나의 앱 프로젝트로 관리합니다.
+
 ```text
-dash/
-├── backend/
-│   ├── main.py             # FastAPI 서버 (/api/health, /api/weather, 정적 파일 서빙)
-│   ├── requirements.txt    # Python 의존성
+nook-dash/
+├── app/
+│   ├── __init__.py
+│   └── main.py             # FastAPI 앱 (/api/health, /api/weather, dist 서빙)
+├── tests/
 │   └── test_main.py        # 백엔드 테스트
-├── frontend/
-│   ├── index.html          # iOS 전체 화면(홈 화면 추가) 메타 설정
-│   ├── package.json
-│   ├── vite.config.js
-│   └── src/
-│       ├── App.vue
-│       └── components/
-│           ├── AnalogClock.vue
-│           ├── CalendarCard.vue
-│           ├── DailyForecast.vue
-│           ├── HourlyForecast.vue
-│           └── WeatherIcon.vue
+├── src/                    # Vue 프론트엔드 소스
+│   ├── App.vue
+│   ├── main.js
+│   ├── style.css
+│   └── components/
+│       ├── AnalogClock.vue
+│       ├── CalendarCard.vue
+│       ├── DailyForecast.vue
+│       ├── HourlyForecast.vue
+│       └── WeatherIcon.vue
+├── public/                 # 아이콘, PWA manifest 등 정적 파일
+├── scripts/
+│   ├── dev.sh              # 로컬 개발 동시 실행 (Vite + FastAPI)
+│   └── start.sh            # 프론트엔드 빌드 후 통합 실행
+├── index.html              # iOS 전체 화면(홈 화면 추가) 메타 설정
+├── package.json
+├── package-lock.json
+├── vite.config.js
+├── pyproject.toml          # uv 프로젝트 설정
+├── uv.lock
+├── .python-version         # Python 3.14
+├── vercel.json
 └── README.md
 ```
 
 ## 설치 및 실행
 
-### 1. 프론트엔드 빌드
+### 1. 의존성 설치
+
+`uv`와 Node.js/npm이 필요합니다.
 
 ```bash
-cd frontend
+uv sync
 npm install
-npm run build
 ```
 
-### 2. 백엔드 설정 및 실행
+### 2. 개발 모드
+
+프론트엔드(Vite, 포트 5173)와 API(FastAPI, 포트 8000)를 한 번에 실행합니다.
+Vite 개발 서버의 `/api` 요청은 FastAPI로 프록시됩니다.
 
 ```bash
-cd backend
-uv venv .venv
-uv pip install -r requirements.txt
-.venv/bin/uvicorn main:app --host 0.0.0.0 --port 8000
+npm run dev:all    # 또는 ./scripts/dev.sh
 ```
 
-> 개발 모드에서는 별도 터미널에서 `cd frontend && npm run dev`를 실행하면 `/api` 요청이 FastAPI(`127.0.0.1:8000`)로 프록시됩니다.
+각각 따로 실행하려면:
 
-### 3. 아이패드 미니에서 사용하기
+```bash
+npm run dev
+npm run dev:api
+```
+
+### 3. 통합 실행 (로컬 배포 형태)
+
+프론트엔드를 빌드한 뒤 FastAPI가 `/api/*` 요청과 `dist/`의 프론트엔드를 함께 서빙합니다.
+
+```bash
+npm run serve      # 또는 ./scripts/start.sh
+# PORT=9000 HOST=127.0.0.1 npm run serve 처럼 환경 변수로 포트/호스트 지정 가능
+```
+
+개별 실행:
+
+```bash
+npm run build
+npm run start
+```
+
+### 4. 아이패드 미니에서 사용하기
 
 1. 아이패드 미니 Safari에서 `http://<서버-로컬-IP>:8000` 접속
 2. 공유 버튼 → **홈 화면에 추가** 선택 시 주소창 없는 전체 화면 대시보드로 실행
@@ -83,6 +120,15 @@ uv pip install -r requirements.txt
 ## 테스트
 
 ```bash
-cd backend
-.venv/bin/pytest -v
+uv run pytest -v
 ```
+
+프론트엔드 서빙 테스트는 `npm run build`로 `dist/`가 생성되어 있을 때 실행됩니다.
+
+## Vercel 배포
+
+`vercel.json`에서 FastAPI 프레임워크 프리셋을 사용하도록 설정되어 있습니다.
+
+- Python 의존성은 루트 `pyproject.toml`과 `uv.lock`을 기준으로 설치됩니다.
+- 빌드 명령(`npm ci --include=dev && npm run build`)이 `dist/`를 생성합니다.
+- `app/main.py`의 `app.frontend("/", directory="dist")`가 API 라우트를 우선 처리하고, 프론트엔드 빌드 산출물을 Vercel CDN과 SPA fallback으로 제공합니다.

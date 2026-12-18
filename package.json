@@ -5,8 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:api": "uv run uvicorn app.main:app --reload --port 8000",
+    "dev:all": "./scripts/dev.sh",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "start": "uv run uvicorn app.main:app --host 0.0.0.0 --port 8000",
+    "serve": "./scripts/start.sh"
   },
   "dependencies": {
     "vue": "^3.5.13"
