@@ -43,13 +43,14 @@
               <div class="current-desc">{{ currentWeather.label }}</div>
               <div class="current-sub">
                 <span class="metric">
-                  <span class="metric-label">습도</span>
-                  <span class="metric-value">{{ currentWeather.humidity !== null ? `${currentWeather.humidity}%` : '--' }}</span>
+                  <span class="metric-icon" role="img" aria-label="습도" title="습도">💧</span>
+                  <span class="metric-value">{{ currentWeather.humidity !== null ? currentWeather.humidity : '--' }}</span>
+                  <span class="metric-unit" v-if="currentWeather.humidity !== null">%</span>
                 </span>
-                <span class="metric-divider"></span>
                 <span class="metric">
-                  <span class="metric-label">바람</span>
-                  <span class="metric-value">{{ currentWeather.wind_speed !== null ? `${currentWeather.wind_speed}m/s` : '--' }}</span>
+                  <span class="metric-icon" role="img" aria-label="바람" title="바람">🌬️</span>
+                  <span class="metric-value">{{ currentWeather.wind_speed !== null ? currentWeather.wind_speed : '--' }}</span>
+                  <span class="metric-unit" v-if="currentWeather.wind_speed !== null">m/s</span>
                 </span>
               </div>
             </div>
@@ -311,10 +312,10 @@ onUnmounted(() => {
 .current-sub {
   margin-top: 8px;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  line-height: 1.25;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
 
@@ -322,6 +323,13 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: baseline;
   gap: 5px;
+}
+
+.metric-icon {
+  font-size: 16px;
+  line-height: 1;
+  align-self: center;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
 }
 
 .metric-label {
@@ -337,14 +345,14 @@ onUnmounted(() => {
   color: #f1f5f9;
 }
 
-.current-apparent .metric-value {
-  font-size: 18px;
+.metric-unit {
+  font-size: 13px;
+  font-weight: 600;
+  color: #a8b6c8;
 }
 
-.metric-divider {
-  width: 1px;
-  height: 14px;
-  background: #334155;
+.current-apparent .metric-value {
+  font-size: 18px;
 }
 
 .refresh-icon-btn {
