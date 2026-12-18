@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import Any
 
 import httpx
-from fastapi import FastAPI, Query, Request
+from fastapi import FastAPI, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(title="iPad Mini Dashboard API", version="1.0.0")
@@ -234,9 +234,11 @@ async def health() -> dict[str, str]:
 @app.get("/api/weather")
 async def get_weather(
     request: Request,
+    response: Response,
     lat: float | None = Query(default=None, ge=-90.0, le=90.0),
     lon: float | None = Query(default=None, ge=-180.0, le=180.0),
 ) -> dict[str, Any]:
+    response.headers["Cache-Control"] = "no-store"
     if lat is not None and lon is not None:
         city = await reverse_geocode_city(lat, lon)
         location = {"lat": lat, "lon": lon, "city": city, "source": "gps"}

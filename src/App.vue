@@ -105,7 +105,7 @@ async function fetchWeather(lat = null, lon = null) {
     if (lat !== null && lon !== null) {
       url += `?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`
     }
-    const resp = await fetch(url)
+    const resp = await fetch(url, { cache: 'no-store' })
     if (!resp.ok) {
       throw new Error(`HTTP ${resp.status}`)
     }
