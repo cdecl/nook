@@ -30,19 +30,21 @@
           </span>
         </div>
         <div class="mini-days">
-          <span
-            v-for="(cell, idx) in calendarCells"
-            :key="idx"
-            class="mini-day"
-            :class="{
-              empty: !cell.day,
-              today: cell.isToday,
-              sun: cell.col === 0 && cell.day,
-              sat: cell.col === 6 && cell.day
-            }"
-          >
-            {{ cell.day || '' }}
-          </span>
+          <div v-for="(week, wIdx) in weekRows" :key="wIdx" class="mini-week-row">
+            <span
+              v-for="(cell, cIdx) in week"
+              :key="cIdx"
+              class="mini-day"
+              :class="{
+                empty: !cell.day,
+                today: cell.isToday,
+                sun: cell.col === 0 && cell.day,
+                sat: cell.col === 6 && cell.day
+              }"
+            >
+              {{ cell.day || '' }}
+            </span>
+          </div>
         </div>
       </div>
     </div>
@@ -96,6 +98,14 @@ const calendarCells = computed(() => {
   }
   return cells
 })
+
+const weekRows = computed(() => {
+  const rows = []
+  for (let i = 0; i < calendarCells.value.length; i += 7) {
+    rows.push(calendarCells.value.slice(i, i + 7))
+  }
+  return rows
+})
 </script>
 
 <style scoped>
@@ -110,14 +120,15 @@ const calendarCells = computed(() => {
 
 .cal-header {
   background: #dc2626;
-  padding: 10px 16px;
+  padding: 10px 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-shrink: 0;
 }
 
 .cal-year-month {
-  font-size: 16px;
+  font-size: 20px;
   font-weight: 700;
   color: #ffffff;
 }
@@ -125,17 +136,17 @@ const calendarCells = computed(() => {
 .cal-weekday-pill {
   background: rgba(0, 0, 0, 0.25);
   color: #ffffff;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
-  padding: 3px 10px;
+  padding: 3px 12px;
   border-radius: 999px;
 }
 
 .cal-body {
-  padding: 12px 18px;
+  padding: 12px 16px;
   display: flex;
   flex-direction: row;
-  align-items: center;
+  align-items: stretch;
   justify-content: space-between;
   flex: 1;
   min-height: 0;
@@ -143,20 +154,21 @@ const calendarCells = computed(() => {
 
 .today-hero {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding-right: 14px;
+  padding-right: 16px;
 }
 
 .today-num {
-  font-size: 156px;
-  line-height: 0.92;
+  font-size: 184px;
+  line-height: 0.88;
   font-weight: 800;
   color: #f8fafc;
-  letter-spacing: -6px;
+  letter-spacing: -8px;
 }
 
 .today-num.sunday {
@@ -168,37 +180,58 @@ const calendarCells = computed(() => {
 }
 
 .today-sub {
-  margin-top: 8px;
-  font-size: 16px;
+  margin-top: 10px;
+  font-size: 18px;
   color: #94a3b8;
   font-weight: 600;
 }
 
 .mini-grid-wrap {
-  width: 215px;
-  flex-shrink: 0;
+  flex: 1.05;
+  min-width: 0;
   border-left: 1px solid #243044;
-  padding-left: 14px;
-}
-
-.mini-weekdays,
-.mini-days {
+  padding-left: 16px;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
 }
 
-.mini-wd,
-.mini-day {
-  width: 14.2857%;
-  text-align: center;
-  font-size: 13px;
-  line-height: 26px;
+.mini-weekdays {
+  display: flex;
+  flex-shrink: 0;
+  margin-bottom: 4px;
+}
+
+.mini-days {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.mini-week-row {
+  flex: 1;
+  min-height: 0;
+  display: flex;
 }
 
 .mini-wd {
+  flex: 1;
+  text-align: center;
+  font-size: 14px;
+  line-height: 24px;
   color: #64748b;
   font-weight: 700;
-  margin-bottom: 2px;
+}
+
+.mini-day {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  color: #cbd5e1;
+  font-weight: 600;
+  border-radius: 8px;
 }
 
 .mini-wd.sun,
@@ -209,12 +242,6 @@ const calendarCells = computed(() => {
 .mini-wd.sat,
 .mini-day.sat {
   color: #60a5fa;
-}
-
-.mini-day {
-  color: #cbd5e1;
-  font-weight: 500;
-  border-radius: 6px;
 }
 
 .mini-day.today {
