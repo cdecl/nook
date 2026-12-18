@@ -23,6 +23,10 @@
       "dest": "/frontend/assets/$1"
     },
     {
+      "src": "/([^/]+\\.(?:png|svg|ico|webmanifest))",
+      "dest": "/frontend/$1"
+    },
+    {
       "src": "/(.*)",
       "dest": "/frontend/index.html"
     }
