@@ -134,8 +134,7 @@ const ampmText = computed(() => (props.now.getHours() < 12 ? '오전' : '오후'
 const digitalTime = computed(() => {
   const h = props.now.getHours() % 12 || 12
   const m = String(props.now.getMinutes()).padStart(2, '0')
-  const s = String(props.now.getSeconds()).padStart(2, '0')
-  return `${h}:${m}:${s}`
+  return `${h}:${m}`
 })
 </script>
 

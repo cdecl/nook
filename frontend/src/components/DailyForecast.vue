@@ -7,7 +7,7 @@
           {{ formatDay(day.date, idx) }}
         </div>
         <div class="d-icon">
-          <WeatherIcon :type="day.icon" :size="26" />
+          <WeatherIcon :type="day.icon" :size="32" />
           <span class="d-label">{{ day.label }}</span>
         </div>
         <div class="d-precip">
@@ -92,7 +92,7 @@ function barStyle(day) {
   background: #151b26;
   border: 1px solid #243044;
   border-radius: 20px;
-  padding: 14px 16px;
+  padding: 12px 18px;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -100,10 +100,10 @@ function barStyle(day) {
 }
 
 .section-title {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
   color: #94a3b8;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   letter-spacing: 0.3px;
 }
 
@@ -117,7 +117,7 @@ function barStyle(day) {
 .daily-row {
   display: flex;
   align-items: center;
-  padding: 6px 0;
+  padding: 5px 0;
   border-bottom: 1px solid #1e293b;
 }
 
@@ -127,9 +127,9 @@ function barStyle(day) {
 }
 
 .d-day {
-  width: 78px;
-  font-size: 14px;
-  font-weight: 600;
+  width: 96px;
+  font-size: 17px;
+  font-weight: 700;
   color: #e2e8f0;
   flex-shrink: 0;
 }
@@ -155,35 +155,36 @@ function barStyle(day) {
 }
 
 .d-label {
-  margin-left: 8px;
-  font-size: 13px;
-  color: #94a3b8;
+  margin-left: 10px;
+  font-size: 16px;
+  font-weight: 500;
+  color: #cbd5e1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .d-precip {
-  width: 38px;
+  width: 44px;
   text-align: right;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   color: #38bdf8;
-  margin-right: 10px;
+  margin-right: 12px;
 }
 
 .d-temps {
   display: flex;
   align-items: center;
-  width: 150px;
+  width: 176px;
   flex-shrink: 0;
 }
 
 .d-min,
 .d-max {
-  width: 32px;
-  font-size: 14px;
-  font-weight: 600;
+  width: 38px;
+  font-size: 17px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
@@ -201,7 +202,7 @@ function barStyle(day) {
 
 .temp-bar-bg {
   flex: 1;
-  height: 6px;
+  height: 8px;
   background: #0f172a;
   border-radius: 999px;
   position: relative;

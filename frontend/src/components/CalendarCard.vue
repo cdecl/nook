@@ -206,12 +206,20 @@ const weekRows = computed(() => {
   min-height: 0;
   display: flex;
   flex-direction: column;
+  border: 1px solid rgba(51, 65, 85, 0.45);
+  border-radius: 10px;
+  overflow: hidden;
 }
 
 .mini-week-row {
   flex: 1;
   min-height: 0;
   display: flex;
+  border-bottom: 1px solid rgba(51, 65, 85, 0.35);
+}
+
+.mini-week-row:last-child {
+  border-bottom: none;
 }
 
 .mini-wd {
@@ -231,7 +239,11 @@ const weekRows = computed(() => {
   font-size: 16px;
   color: #cbd5e1;
   font-weight: 600;
-  border-radius: 8px;
+  border-right: 1px solid rgba(51, 65, 85, 0.35);
+}
+
+.mini-day:last-child {
+  border-right: none;
 }
 
 .mini-wd.sun,

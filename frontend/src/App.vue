@@ -1,51 +1,54 @@
 <template>
   <div class="dashboard">
-    <!-- Left Column: Analog Clock + Calendar Today -->
-    <aside class="left-col">
-      <AnalogClock :now="now" class="clock-section" />
-      <CalendarCard :now="now" class="calendar-section" />
-    </aside>
+    <AnalogClock :now="now" class="clock-section" />
 
-    <!-- Right Column: Current Weather + Hourly + Weekly -->
-    <main class="right-col">
-      <div class="weather-top">
-        <section class="current-card">
-          <div class="current-left">
-            <div class="location-row">
-              <span class="loc-dot"></span>
-              <span class="loc-name">{{ locationName }}</span>
-              <span v-if="locationSourceLabel" class="loc-badge">{{ locationSourceLabel }}</span>
-            </div>
-            <div class="current-temp-row">
-              <WeatherIcon :type="currentWeather.icon" :size="84" />
-              <span class="current-temp">
-                {{ currentWeather.temp !== null ? `${currentWeather.temp}°` : '--°' }}
-              </span>
-              <div class="current-meta">
-                <div class="current-desc">{{ currentWeather.label }}</div>
-                <div class="current-sub">
-                  체감 {{ currentWeather.apparent_temp !== null ? `${currentWeather.apparent_temp}°` : '--' }}
-                  · 습도 {{ currentWeather.humidity !== null ? `${currentWeather.humidity}%` : '--' }}
-                  · 바람 {{ currentWeather.wind_speed !== null ? `${currentWeather.wind_speed}m/s` : '--' }}
-                </div>
+    <CalendarCard :now="now" class="calendar-section" />
+
+    <div class="weather-top">
+      <section class="current-card">
+        <div class="current-left">
+          <div class="location-row">
+            <span class="loc-dot"></span>
+            <span class="loc-name">{{ locationName }}</span>
+            <span v-if="locationSourceLabel" class="loc-badge">{{ locationSourceLabel }}</span>
+            <button
+              class="refresh-icon-btn"
+              :class="{ spinning: loading }"
+              :disabled="loading"
+              aria-label="날씨 새로고침"
+              title="날씨 새로고침"
+              @click="loadWeather(true)"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10" />
+                <polyline points="1 20 1 14 7 14" />
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+              </svg>
+            </button>
+            <span class="updated-at" v-if="updatedLabel">{{ updatedLabel }}</span>
+            <span class="error-msg" v-if="errorMsg">{{ errorMsg }}</span>
+          </div>
+          <div class="current-temp-row">
+            <WeatherIcon :type="currentWeather.icon" :size="84" />
+            <span class="current-temp">
+              {{ currentWeather.temp !== null ? `${currentWeather.temp}°` : '--°' }}
+            </span>
+            <div class="current-meta">
+              <div class="current-desc">{{ currentWeather.label }}</div>
+              <div class="current-sub">
+                체감 {{ currentWeather.apparent_temp !== null ? `${currentWeather.apparent_temp}°` : '--' }}
+                · 습도 {{ currentWeather.humidity !== null ? `${currentWeather.humidity}%` : '--' }}
+                · 바람 {{ currentWeather.wind_speed !== null ? `${currentWeather.wind_speed}m/s` : '--' }}
               </div>
             </div>
           </div>
+        </div>
+      </section>
 
-          <div class="current-right">
-            <button class="refresh-btn" :disabled="loading" @click="loadWeather(true)">
-              {{ loading ? '갱신 중...' : '새로고침' }}
-            </button>
-            <div class="updated-at" v-if="updatedLabel">{{ updatedLabel }}</div>
-            <div class="error-msg" v-if="errorMsg">{{ errorMsg }}</div>
-          </div>
-        </section>
+      <HourlyForecast :items="weather.hourly" class="hourly-section" />
+    </div>
 
-        <HourlyForecast :items="weather.hourly" class="hourly-section" />
-      </div>
-
-      <DailyForecast :items="weather.daily" class="daily-section" />
-    </main>
+    <DailyForecast :items="weather.daily" class="daily-section" />
   </div>
 </template>
 
@@ -173,56 +176,57 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   padding: 16px;
-  display: flex;
-  flex-direction: row;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  grid-gap: 14px 16px;
   background: #0b0f17;
 }
 
-.left-col {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  margin-right: 16px;
-}
-
 .clock-section {
-  flex: 1;
-  min-height: 0;
-  margin-bottom: 14px;
-}
-
-.calendar-section {
-  flex: 1;
-  min-height: 0;
-}
-
-.right-col {
-  flex: 1;
+  grid-column: 1;
+  grid-row: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
+  min-height: 0;
 }
 
 .weather-top {
-  flex: 1;
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  margin-bottom: 14px;
+}
+
+.calendar-section {
+  grid-column: 1;
+  grid-row: 2;
+  min-width: 0;
+  min-height: 0;
+}
+
+.daily-section {
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+  min-height: 0;
 }
 
 .current-card {
-  flex: 1;
+  flex: 6;
   min-height: 0;
   background: #151b26;
   border: 1px solid #243044;
   border-radius: 20px;
-  padding: 14px 20px;
+  padding: 12px 18px;
   margin-bottom: 12px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+}
+
+.current-left {
+  width: 100%;
 }
 
 .location-row {
@@ -282,72 +286,83 @@ onUnmounted(() => {
   color: #94a3b8;
 }
 
-.current-right {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-}
-
-.refresh-btn {
+.refresh-icon-btn {
+  margin-left: 8px;
+  width: 30px;
+  height: 30px;
   background: #1e293b;
-  color: #e2e8f0;
+  color: #cbd5e1;
   border: 1px solid #334155;
-  border-radius: 10px;
-  padding: 7px 14px;
-  font-size: 13px;
-  font-weight: 600;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
-.refresh-btn:active {
+.refresh-icon-btn:active {
   background: #334155;
 }
 
+.refresh-icon-btn.spinning svg {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .updated-at {
-  margin-top: 6px;
-  font-size: 11px;
+  margin-left: auto;
+  font-size: 12px;
   color: #64748b;
 }
 
 .error-msg {
-  margin-top: 4px;
-  font-size: 11px;
+  margin-left: 8px;
+  font-size: 12px;
   color: #f87171;
 }
 
 .hourly-section {
-  flex: 1;
+  flex: 4;
   min-height: 0;
 }
 
-.daily-section {
-  flex: 1;
-  min-height: 0;
-}
-
-/* Portrait mode support (e.g. 768x1024 iPad mini portrait) */
+/* Portrait / narrow mode: stack vertically in order: Clock -> Calendar -> Today Weather -> Weekly Weather */
 @media (max-width: 850px) {
   .dashboard {
+    display: flex;
     flex-direction: column;
     overflow-y: auto;
-  }
-
-  .left-col {
-    flex: none;
-    width: 100%;
-    flex-direction: row;
-    margin-right: 0;
-    margin-bottom: 14px;
+    -webkit-overflow-scrolling: touch;
   }
 
   .clock-section {
-    flex: 1;
-    margin-bottom: 0;
-    margin-right: 14px;
+    flex: none;
+    height: 320px;
+    margin-bottom: 14px;
   }
 
   .calendar-section {
-    flex: 1;
+    flex: none;
+    height: 320px;
+    margin-bottom: 14px;
+  }
+
+  .weather-top {
+    flex: none;
+    margin-bottom: 14px;
+  }
+
+  .daily-section {
+    flex: none;
   }
 }
 </style>

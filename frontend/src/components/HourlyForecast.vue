@@ -9,7 +9,7 @@
         :class="{ first: idx === 0 }"
       >
         <div class="h-time">{{ idx === 0 ? '지금' : item.hour }}</div>
-        <WeatherIcon :type="item.icon" :size="28" />
+        <WeatherIcon :type="item.icon" :size="26" />
         <div class="h-temp">{{ item.temp !== null ? `${item.temp}°` : '--' }}</div>
         <div class="h-precip">
           <span v-if="item.precip_prob > 0">{{ item.precip_prob }}%</span>
@@ -36,33 +36,35 @@ defineProps({
   background: #151b26;
   border: 1px solid #243044;
   border-radius: 20px;
-  padding: 12px 16px;
+  padding: 8px 12px;
   display: flex;
   flex-direction: column;
-  justify-content: center;
 }
 
 .section-title {
   font-size: 13px;
   font-weight: 700;
   color: #94a3b8;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
   letter-spacing: 0.3px;
+  flex-shrink: 0;
 }
 
 .hourly-strip {
+  flex: 1;
+  min-height: 0;
   display: flex;
+  align-items: stretch;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-  padding-bottom: 2px;
 }
 
 .hourly-item {
   flex: 0 0 auto;
-  width: 66px;
+  width: 76px;
   background: #1b2434;
   border-radius: 14px;
-  padding: 10px 6px;
+  padding: 5px 6px;
   margin-right: 8px;
   display: flex;
   flex-direction: column;
@@ -80,24 +82,21 @@ defineProps({
 }
 
 .h-time {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
   color: #cbd5e1;
-  margin-bottom: 6px;
 }
 
 .h-temp {
-  font-size: 16px;
-  font-weight: 700;
+  font-size: 18px;
+  font-weight: 800;
   color: #f8fafc;
-  margin-top: 6px;
 }
 
 .h-precip {
-  font-size: 11px;
+  font-size: 13px;
   color: #38bdf8;
   font-weight: 600;
-  margin-top: 2px;
 }
 
 .h-precip .muted {
