@@ -262,6 +262,7 @@ async def get_weather(
         "hourly": "temperature_2m,weather_code,precipitation_probability",
         "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
         "timezone": "auto",
+        "wind_speed_unit": "ms",
         "forecast_days": 7,
     }
 

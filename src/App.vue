@@ -30,15 +30,27 @@
           </div>
           <div class="current-temp-row">
             <WeatherIcon :type="currentWeather.icon" :size="84" />
-            <span class="current-temp">
-              {{ currentWeather.temp !== null ? `${currentWeather.temp}°` : '--°' }}
-            </span>
+            <div class="current-temp-col">
+              <span class="current-temp">
+                {{ currentWeather.temp !== null ? `${currentWeather.temp}°` : '--°' }}
+              </span>
+              <span class="current-apparent">
+                <span class="metric-label">체감</span>
+                <span class="metric-value">{{ currentWeather.apparent_temp !== null ? `${currentWeather.apparent_temp}°` : '--' }}</span>
+              </span>
+            </div>
             <div class="current-meta">
               <div class="current-desc">{{ currentWeather.label }}</div>
               <div class="current-sub">
-                체감 {{ currentWeather.apparent_temp !== null ? `${currentWeather.apparent_temp}°` : '--' }}
-                · 습도 {{ currentWeather.humidity !== null ? `${currentWeather.humidity}%` : '--' }}
-                · 바람 {{ currentWeather.wind_speed !== null ? `${currentWeather.wind_speed}m/s` : '--' }}
+                <span class="metric">
+                  <span class="metric-label">습도</span>
+                  <span class="metric-value">{{ currentWeather.humidity !== null ? `${currentWeather.humidity}%` : '--' }}</span>
+                </span>
+                <span class="metric-divider"></span>
+                <span class="metric">
+                  <span class="metric-label">바람</span>
+                  <span class="metric-value">{{ currentWeather.wind_speed !== null ? `${currentWeather.wind_speed}m/s` : '--' }}</span>
+                </span>
               </div>
             </div>
           </div>
@@ -264,26 +276,75 @@ onUnmounted(() => {
   align-items: center;
 }
 
+.current-temp-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0 18px 0 12px;
+  flex-shrink: 0;
+}
+
 .current-temp {
   font-size: 88px;
   line-height: 1;
   font-weight: 800;
   color: #ffffff;
-  margin: 0 18px 0 12px;
   letter-spacing: -2px;
+}
+
+.current-apparent {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  margin-top: 2px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .current-desc {
   font-size: 32px;
   line-height: 1.15;
   font-weight: 700;
-  color: #e2e8f0;
+  color: #f1f5f9;
 }
 
 .current-sub {
-  margin-top: 6px;
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+.metric {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.metric-label {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: #a8b6c8;
+}
+
+.metric-value {
+  font-size: 19px;
+  font-weight: 700;
+  color: #f1f5f9;
+}
+
+.current-apparent .metric-value {
   font-size: 18px;
-  color: #94a3b8;
+}
+
+.metric-divider {
+  width: 1px;
+  height: 14px;
+  background: #334155;
 }
 
 .refresh-icon-btn {

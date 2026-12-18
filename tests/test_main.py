@@ -70,4 +70,4 @@ def test_build_weather_payload():
 def test_serves_frontend_index():
     resp = client.get("/")
     assert resp.status_code == 200
-    assert "iPad Mini Dashboard" in resp.text
+    assert "nook-dash" in resp.text
