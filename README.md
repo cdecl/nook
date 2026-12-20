@@ -1,6 +1,6 @@
-# iPad Mini Dashboard
+# Pad Mini Dashboard
 
-구형 아이패드 미니(iPad mini) Safari 환경에 맞춰 구성한 상시 거치형 웹 대시보드입니다.
+구형 패드(Pad) Safari 환경에 맞춰 구성한 상시 거치형 웹 대시보드입니다.
 
 ## 화면 미리보기
 
