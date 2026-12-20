@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 import pytest
@@ -15,6 +16,7 @@ def test_health():
     resp = client.get("/api/health")
     assert resp.status_code == 200
     assert resp.json() == {"status": "ok"}
+    assert resp.headers["cache-control"] == "no-store"
 
 
 def test_describe_wmo_code():
@@ -71,3 +73,25 @@ def test_serves_frontend_index():
     resp = client.get("/")
     assert resp.status_code == 200
     assert "nook-dash" in resp.text
+
+
+@pytest.mark.skipif(
+    not (ROOT / "dist" / "index.html").exists(),
+    reason="frontend build not found (run `npm run build`)",
+)
+def test_frontend_cache_headers():
+    for path in ("/", "/index.html", "/manifest.webmanifest", "/version.json"):
+        resp = client.get(path)
+        assert resp.status_code == 200, path
+        assert resp.headers["cache-control"] == "no-store", path
+
+    index_resp = client.get("/")
+    asset_match = re.search(r'src="(/assets/[^"]+\.js)"', index_resp.text)
+    assert asset_match is not None
+    asset_resp = client.get(asset_match.group(1))
+    assert asset_resp.status_code == 200
+    assert asset_resp.headers["cache-control"] == "public, max-age=31536000, immutable"
+
+    icon_resp = client.get("/favicon.svg")
+    assert icon_resp.status_code == 200
+    assert icon_resp.headers["cache-control"] == "public, max-age=86400"

@@ -19,6 +19,36 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+NO_STORE_PATHS = {
+    "/",
+    "/index.html",
+    "/manifest.webmanifest",
+    "/version.json",
+}
+CACHEABLE_ICON_PATHS = {
+    "/favicon.svg",
+    "/icon-192.png",
+    "/icon-512.png",
+    "/apple-touch-icon.png",
+}
+
+
+@app.middleware("http")
+async def set_cache_headers(request: Request, call_next):
+    response = await call_next(request)
+    path = request.url.path
+
+    if path.startswith("/api/") or path in NO_STORE_PATHS:
+        response.headers["Cache-Control"] = "no-store"
+    elif path.startswith("/assets/"):
+        if response.status_code < 400:
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    elif path in CACHEABLE_ICON_PATHS and response.status_code < 400:
+        response.headers["Cache-Control"] = "public, max-age=86400"
+
+    return response
+
+
 WEATHER_CACHE_TTL_SECONDS = int(os.getenv("WEATHER_CACHE_TTL", "600"))
 GEO_CACHE_TTL_SECONDS = int(os.getenv("GEO_CACHE_TTL", "3600"))
 

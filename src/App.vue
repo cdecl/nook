@@ -1,8 +1,19 @@
 <template>
-  <div class="dashboard">
-    <AnalogClock :now="now" class="clock-section" />
+  <div class="view-shell">
+    <div class="view-track" :class="{ 'show-clock-view': showClockView }">
+      <div class="view-panel dashboard-view" :aria-hidden="showClockView ? 'true' : 'false'">
+        <div class="dashboard">
+          <AnalogClock
+            :now="now"
+            :mode-label="modeLabel"
+            :mode-title="modeTitle"
+            :mode-aria-label="modeAriaLabel"
+            gradient-id="mondaineBezelDashboard"
+            class="clock-section"
+            @cycle-mode="cycleMode"
+          />
 
-    <CalendarCard :now="now" class="calendar-section" />
+          <CalendarCard :now="now" class="calendar-section" />
 
     <div class="weather-top">
       <section class="current-card">
@@ -61,7 +72,22 @@
       <HourlyForecast :items="weather.hourly" class="hourly-section" />
     </div>
 
-    <DailyForecast :items="weather.daily" class="daily-section" />
+          <DailyForecast :items="weather.daily" class="daily-section" />
+        </div>
+      </div>
+
+      <div class="view-panel clock-view" :aria-hidden="showClockView ? 'false' : 'true'">
+        <AnalogClock
+          :now="now"
+          :mode-label="modeLabel"
+          :mode-title="modeTitle"
+          :mode-aria-label="modeAriaLabel"
+          gradient-id="mondaineBezelFull"
+          class="fullscreen-clock"
+          @cycle-mode="cycleMode"
+        />
+      </div>
+    </div>
   </div>
 </template>
 
@@ -72,6 +98,100 @@ import CalendarCard from './components/CalendarCard.vue'
 import HourlyForecast from './components/HourlyForecast.vue'
 import DailyForecast from './components/DailyForecast.vue'
 import WeatherIcon from './components/WeatherIcon.vue'
+import { startUpdateChecker } from './updateChecker'
+
+const MODE_ORDER = ['dashboard', 'full', 'auto']
+const MODE_STORAGE_KEY = 'nook-dash:clock-view-mode'
+const AUTO_SWITCH_MS = 10 * 1000
+const MODE_DETAILS = {
+  dashboard: {
+    label: '기본',
+    title: '화면 모드: 대시보드 · 클릭하면 전체 시계 모드'
+  },
+  full: {
+    label: '전체',
+    title: '화면 모드: 전체 시계 · 클릭하면 자동 전환 모드'
+  },
+  auto: {
+    label: '자동',
+    title: '화면 모드: 자동 전환 · 10초마다 전체/대시보드 · 클릭하면 대시보드 모드'
+  }
+}
+
+function loadInitialMode() {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const saved = window.localStorage.getItem(MODE_STORAGE_KEY)
+      if (MODE_ORDER.indexOf(saved) !== -1) {
+        return saved
+      }
+    }
+  } catch (err) {
+    // localStorage may be unavailable (e.g. private browsing on old Safari)
+  }
+  return 'dashboard'
+}
+
+function saveMode(value) {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(MODE_STORAGE_KEY, value)
+    }
+  } catch (err) {
+    // Ignore storage failures; the selected mode still works for this session
+  }
+}
+
+const mode = ref(loadInitialMode())
+const autoShowsClock = ref(false)
+
+const showClockView = computed(() => {
+  return mode.value === 'full' || (mode.value === 'auto' && autoShowsClock.value)
+})
+
+const modeLabel = computed(() => MODE_DETAILS[mode.value].label)
+const modeTitle = computed(() => MODE_DETAILS[mode.value].title)
+const modeAriaLabel = computed(() => modeTitle.value)
+
+let clockTimer = null
+let weatherTimer = null
+let autoTimer = null
+let stopUpdateChecker = null
+
+function stopAutoTimer() {
+  if (autoTimer !== null) {
+    clearInterval(autoTimer)
+    autoTimer = null
+  }
+}
+
+function startAutoTimer() {
+  stopAutoTimer()
+  autoTimer = setInterval(() => {
+    autoShowsClock.value = !autoShowsClock.value
+  }, AUTO_SWITCH_MS)
+}
+
+function setMode(nextMode, holdCurrentView = false) {
+  const clockVisibleBefore = showClockView.value
+  stopAutoTimer()
+  mode.value = nextMode
+
+  if (nextMode === 'auto') {
+    autoShowsClock.value = holdCurrentView ? clockVisibleBefore : false
+    startAutoTimer()
+  } else {
+    autoShowsClock.value = false
+  }
+
+  saveMode(nextMode)
+}
+
+function cycleMode() {
+  const currentIndex = MODE_ORDER.indexOf(mode.value)
+  const nextMode = MODE_ORDER[(currentIndex + 1) % MODE_ORDER.length]
+  setMode(nextMode, nextMode === 'auto')
+}
 
 const now = ref(new Date())
 const loading = ref(false)
@@ -164,27 +284,102 @@ async function loadWeather(forceGeoCheck = false) {
   }
 }
 
-let clockTimer = null
-let weatherTimer = null
-
 onMounted(() => {
   clockTimer = setInterval(() => {
     now.value = new Date()
   }, 1000)
 
+  if (mode.value === 'auto') {
+    startAutoTimer()
+  }
+
   loadWeather(true)
   weatherTimer = setInterval(() => {
     loadWeather(false)
   }, 10 * 60 * 1000)
+
+  stopUpdateChecker = startUpdateChecker(__APP_BUILD_ID__)
 })
 
 onUnmounted(() => {
   if (clockTimer) clearInterval(clockTimer)
   if (weatherTimer) clearInterval(weatherTimer)
+  stopAutoTimer()
+  if (stopUpdateChecker) stopUpdateChecker()
 })
 </script>
 
 <style scoped>
+.view-shell {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0b0f17;
+}
+
+.view-track {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0b0f17;
+}
+
+.view-panel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #0b0f17;
+  -webkit-transition: -webkit-transform 300ms cubic-bezier(0.22, 0.61, 0.36, 1), visibility 0s linear 0s;
+  transition: transform 300ms cubic-bezier(0.22, 0.61, 0.36, 1), visibility 0s linear 0s;
+}
+
+.dashboard-view {
+  visibility: visible;
+  pointer-events: auto;
+  -webkit-transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0);
+}
+
+.clock-view {
+  display: flex;
+  flex-direction: column;
+  visibility: hidden;
+  pointer-events: none;
+  padding: 16px;
+  -webkit-transform: translate3d(100%, 0, 0);
+  transform: translate3d(100%, 0, 0);
+  -webkit-transition: -webkit-transform 300ms cubic-bezier(0.22, 0.61, 0.36, 1), visibility 0s linear 300ms;
+  transition: transform 300ms cubic-bezier(0.22, 0.61, 0.36, 1), visibility 0s linear 300ms;
+}
+
+.fullscreen-clock {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.view-track.show-clock-view .dashboard-view {
+  visibility: hidden;
+  pointer-events: none;
+  -webkit-transform: translate3d(-100%, 0, 0);
+  transform: translate3d(-100%, 0, 0);
+  -webkit-transition: -webkit-transform 300ms cubic-bezier(0.22, 0.61, 0.36, 1), visibility 0s linear 300ms;
+  transition: transform 300ms cubic-bezier(0.22, 0.61, 0.36, 1), visibility 0s linear 300ms;
+}
+
+.view-track.show-clock-view .clock-view {
+  visibility: visible;
+  pointer-events: auto;
+  -webkit-transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0);
+  -webkit-transition: -webkit-transform 300ms cubic-bezier(0.22, 0.61, 0.36, 1), visibility 0s linear 0s;
+  transition: transform 300ms cubic-bezier(0.22, 0.61, 0.36, 1), visibility 0s linear 0s;
+}
+
 .dashboard {
   width: 100%;
   height: 100%;

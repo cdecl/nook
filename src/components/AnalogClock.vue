@@ -1,10 +1,19 @@
 <template>
   <div class="clock-card">
     <span class="app-version">v{{ appVersion }}</span>
+    <button
+      type="button"
+      class="mode-toggle-btn"
+      :title="modeTitle"
+      :aria-label="modeAriaLabel || modeTitle"
+      @click="emit('cycle-mode')"
+    >
+      {{ modeLabel }}
+    </button>
     <div class="clock-face-wrap">
       <svg viewBox="0 0 220 220" class="clock-svg" aria-label="스위스 몬데인 아날로그 시계">
         <defs>
-          <linearGradient id="mondaineBezel" x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient :id="gradientId" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stop-color="#e2e8f0" />
             <stop offset="50%" stop-color="#94a3b8" />
             <stop offset="100%" stop-color="#cbd5e1" />
@@ -17,7 +26,7 @@
           cy="110"
           r="105"
           fill="#fafafa"
-          stroke="url(#mondaineBezel)"
+          :stroke="`url(#${gradientId})`"
           stroke-width="6"
         />
         <circle
@@ -120,8 +129,26 @@ const props = defineProps({
   now: {
     type: Date,
     required: true
+  },
+  modeLabel: {
+    type: String,
+    default: '기본'
+  },
+  modeTitle: {
+    type: String,
+    default: ''
+  },
+  modeAriaLabel: {
+    type: String,
+    default: ''
+  },
+  gradientId: {
+    type: String,
+    required: true
   }
 })
+
+const emit = defineEmits(['cycle-mode'])
 
 const appVersion = pkg.version
 
@@ -170,6 +197,49 @@ const digitalTime = computed(() => {
   user-select: none;
 }
 
+.mode-toggle-btn {
+  position: absolute;
+  top: 6px;
+  right: 14px;
+  z-index: 2;
+  height: 18px;
+  padding: 0 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  appearance: none;
+  -webkit-appearance: none;
+  background: #1e293b;
+  color: #cbd5e1;
+  border: 1px solid #334155;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.mode-toggle-btn::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  -webkit-transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%);
+}
+
+.mode-toggle-btn:active {
+  background: #334155;
+  color: #f8fafc;
+}
+
 .clock-face-wrap {
   width: 100%;
   flex: 1;
@@ -212,5 +282,18 @@ const digitalTime = computed(() => {
   letter-spacing: 0.5px;
   color: #f8fafc;
   font-variant-numeric: tabular-nums;
+}
+
+.fullscreen-clock .digital-readout {
+  margin-top: 8px;
+}
+
+.fullscreen-clock .ampm {
+  font-size: 16px;
+  margin-right: 8px;
+}
+
+.fullscreen-clock .digital-time {
+  font-size: 32px;
 }
 </style>
