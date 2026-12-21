@@ -1,5 +1,13 @@
 <template>
-  <div class="view-shell">
+  <div
+    class="view-shell"
+    @touchstart="onSwipeStart"
+    @touchmove="onSwipeMove"
+    @touchend="onSwipeEnd"
+    @touchcancel="onSwipeCancel"
+    @mousedown="onMouseSwipeStart"
+    @click.capture="onClickCapture"
+  >
     <div class="view-track" :class="{ 'show-clock-view': showClockView }">
       <div class="view-panel dashboard-view" :aria-hidden="showClockView ? 'true' : 'false'">
         <div class="dashboard">
@@ -100,29 +108,38 @@ import DailyForecast from './components/DailyForecast.vue'
 import WeatherIcon from './components/WeatherIcon.vue'
 import { startUpdateChecker } from './updateChecker'
 
-const MODE_ORDER = ['dashboard', 'full', 'auto']
+const MODE_ORDER = ['dashboard', 'auto']
 const MODE_STORAGE_KEY = 'nook-dash:clock-view-mode'
 const AUTO_SWITCH_MS = 10 * 1000
+const SWIPE_MIN_DISTANCE = 50
+const SWIPE_DIRECTION_RATIO = 1.5
+const LEGACY_MODES = { full: 'dashboard' }
 const MODE_DETAILS = {
   dashboard: {
     label: '기본',
-    title: '화면 모드: 대시보드 · 클릭하면 전체 시계 모드'
-  },
-  full: {
-    label: '전체',
-    title: '화면 모드: 전체 시계 · 클릭하면 자동 전환 모드'
+    title: '화면 모드: 기본 · 좌우로 밀어 전체 시계 · 클릭하면 자동 모드'
   },
   auto: {
     label: '자동',
-    title: '화면 모드: 자동 전환 · 10초마다 전체/대시보드 · 클릭하면 대시보드 모드'
+    title: '화면 모드: 자동 전환 · 10초마다 전체/대시보드 · 클릭하면 기본 모드'
   }
+}
+
+function normalizeMode(value) {
+  if (MODE_ORDER.indexOf(value) !== -1) {
+    return value
+  }
+  if (LEGACY_MODES[value]) {
+    return LEGACY_MODES[value]
+  }
+  return null
 }
 
 function loadInitialMode() {
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
-      const saved = window.localStorage.getItem(MODE_STORAGE_KEY)
-      if (MODE_ORDER.indexOf(saved) !== -1) {
+      const saved = normalizeMode(window.localStorage.getItem(MODE_STORAGE_KEY))
+      if (saved) {
         return saved
       }
     }
@@ -143,10 +160,14 @@ function saveMode(value) {
 }
 
 const mode = ref(loadInitialMode())
+const basicShowsClock = ref(false)
 const autoShowsClock = ref(false)
 
 const showClockView = computed(() => {
-  return mode.value === 'full' || (mode.value === 'auto' && autoShowsClock.value)
+  if (mode.value === 'dashboard') {
+    return basicShowsClock.value
+  }
+  return mode.value === 'auto' && autoShowsClock.value
 })
 
 const modeLabel = computed(() => MODE_DETAILS[mode.value].label)
@@ -176,6 +197,7 @@ function setMode(nextMode, holdCurrentView = false) {
   const clockVisibleBefore = showClockView.value
   stopAutoTimer()
   mode.value = nextMode
+  basicShowsClock.value = false
 
   if (nextMode === 'auto') {
     autoShowsClock.value = holdCurrentView ? clockVisibleBefore : false
@@ -188,9 +210,147 @@ function setMode(nextMode, holdCurrentView = false) {
 }
 
 function cycleMode() {
-  const currentIndex = MODE_ORDER.indexOf(mode.value)
-  const nextMode = MODE_ORDER[(currentIndex + 1) % MODE_ORDER.length]
+  const nextMode = mode.value === 'dashboard' ? 'auto' : 'dashboard'
   setMode(nextMode, nextMode === 'auto')
+}
+
+const swipeState = {
+  tracking: false,
+  source: '',
+  startX: 0,
+  startY: 0,
+  moved: false
+}
+let suppressClickUntil = 0
+
+function cancelSwipe() {
+  swipeState.tracking = false
+  swipeState.moved = false
+  swipeState.source = ''
+}
+
+function beginSwipe(x, y, source) {
+  if (mode.value !== 'dashboard') {
+    cancelSwipe()
+    return false
+  }
+  swipeState.tracking = true
+  swipeState.source = source
+  swipeState.startX = x
+  swipeState.startY = y
+  swipeState.moved = false
+  return true
+}
+
+function moveSwipe(x, y, event) {
+  if (!swipeState.tracking) return
+  const dx = x - swipeState.startX
+  const dy = y - swipeState.startY
+
+  if (Math.abs(dy) > Math.abs(dx)) {
+    if (Math.abs(dy) > 10) {
+      swipeState.tracking = false
+    }
+    return
+  }
+  if (Math.abs(dx) > 10) {
+    swipeState.moved = true
+    if (event && event.cancelable) {
+      event.preventDefault()
+    }
+  }
+}
+
+function endSwipe(x, y) {
+  if (!swipeState.tracking) return
+  const dx = x - swipeState.startX
+  const dy = y - swipeState.startY
+  const wasMouse = swipeState.source === 'mouse'
+  const moved = swipeState.moved
+  cancelSwipe()
+
+  if (mode.value !== 'dashboard') return
+  if (Math.abs(dx) < SWIPE_MIN_DISTANCE) return
+  if (Math.abs(dx) < Math.abs(dy) * SWIPE_DIRECTION_RATIO) return
+
+  if (dx < 0) {
+    basicShowsClock.value = true
+  } else {
+    basicShowsClock.value = false
+  }
+
+  if (wasMouse && moved) {
+    suppressClickUntil = Date.now() + 400
+  }
+}
+
+function onSwipeStart(event) {
+  if (event.touches.length !== 1) {
+    cancelSwipe()
+    return
+  }
+  const touch = event.touches[0]
+  beginSwipe(touch.clientX, touch.clientY, 'touch')
+}
+
+function onSwipeMove(event) {
+  if (!swipeState.tracking || swipeState.source !== 'touch') return
+  const touch = event.touches[0]
+  if (!touch) return
+  moveSwipe(touch.clientX, touch.clientY, event)
+}
+
+function onSwipeEnd(event) {
+  if (swipeState.source !== 'touch') return
+  const touch = event.changedTouches[0]
+  if (!touch) {
+    cancelSwipe()
+    return
+  }
+  endSwipe(touch.clientX, touch.clientY)
+}
+
+function onSwipeCancel() {
+  if (swipeState.source === 'touch') {
+    cancelSwipe()
+  }
+}
+
+function onMouseSwipeStart(event) {
+  if (event.button !== 0) return
+  const target = event.target
+  if (target && target.closest && target.closest('button, a, input, select, textarea')) {
+    return
+  }
+  if (!beginSwipe(event.clientX, event.clientY, 'mouse')) {
+    return
+  }
+  event.preventDefault()
+  if (typeof window !== 'undefined') {
+    window.addEventListener('mousemove', onMouseSwipeMove)
+    window.addEventListener('mouseup', onMouseSwipeEnd)
+  }
+}
+
+function onMouseSwipeMove(event) {
+  if (swipeState.source !== 'mouse') return
+  moveSwipe(event.clientX, event.clientY, event)
+}
+
+function onMouseSwipeEnd(event) {
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('mousemove', onMouseSwipeMove)
+    window.removeEventListener('mouseup', onMouseSwipeEnd)
+  }
+  if (swipeState.source !== 'mouse') return
+  endSwipe(event.clientX, event.clientY)
+}
+
+function onClickCapture(event) {
+  if (Date.now() < suppressClickUntil) {
+    event.stopPropagation()
+    event.preventDefault()
+  }
 }
 
 const now = ref(new Date())
@@ -305,6 +465,10 @@ onUnmounted(() => {
   if (clockTimer) clearInterval(clockTimer)
   if (weatherTimer) clearInterval(weatherTimer)
   stopAutoTimer()
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('mousemove', onMouseSwipeMove)
+    window.removeEventListener('mouseup', onMouseSwipeEnd)
+  }
   if (stopUpdateChecker) stopUpdateChecker()
 })
 </script>
@@ -315,6 +479,9 @@ onUnmounted(() => {
   height: 100%;
   overflow: hidden;
   background: #0b0f17;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: pan-y;
 }
 
 .view-track {
