@@ -1,15 +1,15 @@
 <template>
   <div class="hourly-card">
     <div class="section-title">시간대별 오늘 날씨</div>
-    <div class="hourly-strip">
+    <div ref="listEl" class="hourly-list">
       <div
-        v-for="(item, idx) in items"
+        v-for="(item, idx) in visibleItems"
         :key="item.time"
         class="hourly-item"
         :class="{ first: idx === 0 }"
       >
         <div class="h-time">{{ idx === 0 ? '지금' : item.hour }}</div>
-        <WeatherIcon :type="item.icon" :size="26" />
+        <WeatherIcon :type="item.icon" :size="24" class="h-icon" />
         <div class="h-temp">{{ item.temp !== null ? `${item.temp}°` : '--' }}</div>
         <div class="h-precip">
           <span v-if="item.precip_prob > 0">{{ item.precip_prob }}%</span>
@@ -21,12 +21,45 @@
 </template>
 
 <script setup>
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import WeatherIcon from './WeatherIcon.vue'
 
-defineProps({
+const props = defineProps({
   items: {
     type: Array,
     default: () => []
+  }
+})
+
+// Each row is 46px tall with a 4px gap below it.
+const ROW_STEP = 50
+const DEFAULT_VISIBLE = 6
+
+const listEl = ref(null)
+const visibleCount = ref(DEFAULT_VISIBLE)
+
+const visibleItems = computed(() => props.items.slice(0, visibleCount.value))
+
+function updateVisibleCount() {
+  const el = listEl.value
+  if (!el) return
+  const height = el.clientHeight
+  if (!height) return
+  visibleCount.value = Math.max(1, Math.floor(height / ROW_STEP))
+}
+
+onMounted(() => {
+  nextTick(updateVisibleCount)
+  if (typeof window !== 'undefined') {
+    window.addEventListener('resize', updateVisibleCount)
+    window.addEventListener('orientationchange', updateVisibleCount)
+  }
+})
+
+onUnmounted(() => {
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('resize', updateVisibleCount)
+    window.removeEventListener('orientationchange', updateVisibleCount)
   }
 })
 </script>
@@ -36,9 +69,11 @@ defineProps({
   background: #151b26;
   border: 1px solid #243044;
   border-radius: 20px;
-  padding: 8px 12px;
+  padding: 10px 10px 12px;
   display: flex;
   flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .section-title {
@@ -48,32 +83,26 @@ defineProps({
   margin-bottom: 6px;
   letter-spacing: 0.3px;
   flex-shrink: 0;
+  white-space: nowrap;
 }
 
-.hourly-strip {
+.hourly-list {
   flex: 1;
   min-height: 0;
+  overflow: hidden;
   display: flex;
-  align-items: stretch;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
+  flex-direction: column;
 }
 
 .hourly-item {
   flex: 0 0 auto;
-  width: 76px;
+  height: 46px;
+  margin-bottom: 4px;
   background: #1b2434;
-  border-radius: 14px;
-  padding: 5px 6px;
-  margin-right: 8px;
+  border-radius: 12px;
+  padding: 0 6px;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-}
-
-.hourly-item:last-child {
-  margin-right: 0;
 }
 
 .hourly-item.first {
@@ -82,18 +111,32 @@ defineProps({
 }
 
 .h-time {
-  font-size: 15px;
+  width: 36px;
+  flex-shrink: 0;
+  font-size: 14px;
   font-weight: 700;
   color: #cbd5e1;
+  white-space: nowrap;
+}
+
+.h-icon {
+  margin: 0 2px;
 }
 
 .h-temp {
-  font-size: 18px;
-  font-weight: 800;
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  font-size: 17px;
+  font-weight: 700;
   color: #f8fafc;
+  white-space: nowrap;
 }
 
 .h-precip {
+  width: 30px;
+  flex-shrink: 0;
+  text-align: right;
   font-size: 13px;
   color: #38bdf8;
   font-weight: 600;

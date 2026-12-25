@@ -246,6 +246,7 @@ def _build_weather_payload(raw: dict[str, Any], location: dict[str, Any]) -> dic
             "apparent_temp": round(current_raw["apparent_temperature"]) if current_raw.get("apparent_temperature") is not None else None,
             "humidity": current_raw.get("relative_humidity_2m"),
             "wind_speed": current_raw.get("wind_speed_10m"),
+            "wind_direction": current_raw.get("wind_direction_10m"),
             "is_day": bool(current_raw.get("is_day", 1)),
             "code": current_code,
             "label": current_label,
@@ -288,7 +289,7 @@ async def get_weather(
     params = {
         "latitude": location["lat"],
         "longitude": location["lon"],
-        "current": "temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m",
+        "current": "temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m,wind_direction_10m",
         "hourly": "temperature_2m,weather_code,precipitation_probability",
         "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
         "timezone": "auto",

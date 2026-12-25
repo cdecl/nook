@@ -25,53 +25,55 @@
 
     <div class="weather-top">
       <section class="current-card">
-        <div class="current-left">
-          <div class="location-row">
-            <span class="loc-dot"></span>
-            <span class="loc-name">{{ locationName }}</span>
-            <span v-if="locationSourceLabel" class="loc-badge">{{ locationSourceLabel }}</span>
-            <button
-              class="refresh-icon-btn"
-              :class="{ spinning: loading }"
-              :disabled="loading"
-              aria-label="날씨 새로고침"
-              title="날씨 새로고침"
-              @click="loadWeather(true)"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="23 4 23 10 17 10" />
-                <polyline points="1 20 1 14 7 14" />
-                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
-              </svg>
-            </button>
-            <span class="updated-at" v-if="updatedLabel">{{ updatedLabel }}</span>
-            <span class="error-msg" v-if="errorMsg">{{ errorMsg }}</span>
-          </div>
+        <div class="location-row">
+          <span class="loc-dot"></span>
+          <span class="loc-name">{{ locationName }}</span>
+          <button
+            class="refresh-icon-btn"
+            :class="{ spinning: loading }"
+            :disabled="loading"
+            aria-label="날씨 새로고침"
+            title="날씨 새로고침"
+            @click="loadWeather(true)"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10" />
+              <polyline points="1 20 1 14 7 14" />
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+            </svg>
+          </button>
+        </div>
+        <div class="location-meta" v-if="locationSourceLabel || updatedLabel || errorMsg">
+          <span v-if="locationSourceLabel" class="loc-badge">{{ locationSourceLabel }}</span>
+          <span class="updated-at" v-if="updatedLabel">{{ updatedLabel }}</span>
+          <span class="error-msg" v-if="errorMsg">{{ errorMsg }}</span>
+        </div>
+        <div class="current-body">
           <div class="current-temp-row">
-            <WeatherIcon :type="currentWeather.icon" :size="84" />
+            <WeatherIcon :type="currentWeather.icon" :size="100" />
             <div class="current-temp-col">
-              <span class="current-temp">
-                {{ currentWeather.temp !== null ? `${currentWeather.temp}°` : '--°' }}
+              <span class="current-temp" :class="{ compact: tempCompact }">
+                {{ tempText }}
               </span>
               <span class="current-apparent">
                 <span class="metric-label">체감</span>
                 <span class="metric-value">{{ currentWeather.apparent_temp !== null ? `${currentWeather.apparent_temp}°` : '--' }}</span>
               </span>
             </div>
-            <div class="current-meta">
-              <div class="current-desc">{{ currentWeather.label }}</div>
-              <div class="current-sub">
-                <span class="metric">
-                  <span class="metric-icon" role="img" aria-label="습도" title="습도">💧</span>
-                  <span class="metric-value">{{ currentWeather.humidity !== null ? currentWeather.humidity : '--' }}</span>
-                  <span class="metric-unit" v-if="currentWeather.humidity !== null">%</span>
-                </span>
-                <span class="metric">
-                  <span class="metric-icon" role="img" aria-label="바람" title="바람">🌬️</span>
-                  <span class="metric-value">{{ currentWeather.wind_speed !== null ? currentWeather.wind_speed : '--' }}</span>
-                  <span class="metric-unit" v-if="currentWeather.wind_speed !== null">m/s</span>
-                </span>
-              </div>
+          </div>
+          <div class="current-desc">{{ currentWeather.label }}</div>
+          <div class="current-metrics">
+            <div class="metric">
+              <span class="metric-icon" role="img" aria-label="습도" title="습도">💧</span>
+              <span class="metric-label">습도</span>
+              <span class="metric-value">{{ currentWeather.humidity !== null ? currentWeather.humidity : '--' }}</span>
+              <span class="metric-unit" v-if="currentWeather.humidity !== null">%</span>
+            </div>
+            <div class="metric">
+              <span class="metric-icon" role="img" aria-label="풍향" title="풍향">🌬️</span>
+              <span class="metric-label">풍향</span>
+              <span class="metric-value">{{ windDirectionLabel || '--' }}</span>
+              <span class="metric-unit" v-if="currentWeather.wind_speed !== null && currentWeather.wind_speed !== undefined">{{ currentWeather.wind_speed }} m/s</span>
             </div>
           </div>
         </div>
@@ -366,6 +368,7 @@ const weather = ref({
     apparent_temp: null,
     humidity: null,
     wind_speed: null,
+    wind_direction: null,
     label: '불러오는 중',
     icon: 'cloudy'
   },
@@ -375,6 +378,22 @@ const weather = ref({
 
 const currentWeather = computed(() => weather.value.current || {})
 const locationName = computed(() => (weather.value.location && weather.value.location.city) || '현재 위치')
+const tempText = computed(() => (
+  currentWeather.value.temp !== null && currentWeather.value.temp !== undefined
+    ? `${currentWeather.value.temp}°`
+    : '--°'
+))
+const tempCompact = computed(() => tempText.value.length >= 4)
+
+const WIND_DIRECTIONS = ['북', '북동', '동', '남동', '남', '남서', '서', '북서']
+const windDirectionLabel = computed(() => {
+  const deg = currentWeather.value.wind_direction
+  if (deg === null || deg === undefined) return ''
+  const numeric = Number(deg)
+  if (!Number.isFinite(numeric)) return ''
+  const idx = ((Math.round(numeric / 45) % 8) + 8) % 8
+  return WIND_DIRECTIONS[idx]
+})
 
 const locationSourceLabel = computed(() => {
   const src = weather.value.location && weather.value.location.source
@@ -571,7 +590,8 @@ onUnmounted(() => {
   min-width: 0;
   min-height: 0;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  align-items: stretch;
 }
 
 .calendar-section {
@@ -589,25 +609,23 @@ onUnmounted(() => {
 }
 
 .current-card {
-  flex: 6;
+  flex: 1;
+  min-width: 0;
   min-height: 0;
+  margin-right: 12px;
   background: #151b26;
   border: 1px solid #243044;
   border-radius: 20px;
-  padding: 12px 18px;
-  margin-bottom: 12px;
+  padding: 12px 14px 14px;
   display: flex;
-  align-items: center;
-}
-
-.current-left {
-  width: 100%;
+  flex-direction: column;
 }
 
 .location-row {
   display: flex;
   align-items: center;
-  margin-bottom: 6px;
+  min-width: 0;
+  flex-shrink: 0;
 }
 
 .loc-dot {
@@ -615,112 +633,174 @@ onUnmounted(() => {
   height: 8px;
   border-radius: 50%;
   background: #3b82f6;
-  margin-right: 8px;
+  margin-right: 6px;
+  flex-shrink: 0;
 }
 
 .loc-name {
   font-size: 28px;
   font-weight: 700;
   color: #f8fafc;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.location-meta {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin-top: 4px;
+  padding-left: 14px;
+  flex-shrink: 0;
 }
 
 .loc-badge {
-  margin-left: 10px;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 600;
   color: #93c5fd;
   background: #1e3a5f;
-  padding: 3px 10px;
+  padding: 2px 8px;
   border-radius: 999px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.current-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
 }
 
 .current-temp-row {
   display: flex;
   align-items: center;
+  justify-content: center;
 }
 
 .current-temp-col {
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin: 0 18px 0 12px;
+  margin-left: 8px;
   flex-shrink: 0;
 }
 
 .current-temp {
-  font-size: 88px;
+  font-size: 114px;
   line-height: 1;
   font-weight: 800;
   color: #ffffff;
-  letter-spacing: -2px;
+  letter-spacing: -4px;
+}
+
+.current-temp.compact {
+  font-size: 98px;
+  letter-spacing: -5px;
 }
 
 .current-apparent {
   display: inline-flex;
   align-items: baseline;
-  gap: 5px;
-  margin-top: 2px;
+  margin-top: 4px;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
+.current-apparent .metric-label {
+  margin-right: 5px;
+  font-size: 18px;
+}
+
 .current-desc {
-  font-size: 32px;
+  margin-top: 6px;
+  font-size: 44px;
   line-height: 1.15;
   font-weight: 700;
   color: #f1f5f9;
+  text-align: center;
 }
 
-.current-sub {
+.current-metrics {
   margin-top: 8px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
-  line-height: 1.15;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
 
 .metric {
   display: inline-flex;
   align-items: baseline;
-  gap: 5px;
+  margin-top: 4px;
+  white-space: nowrap;
+}
+
+.current-metrics .metric-icon {
+  font-size: 22px;
+  margin-right: 6px;
+}
+
+.current-metrics .metric-label {
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.current-metrics .metric-value {
+  font-size: 27px;
+}
+
+.current-metrics .metric-unit {
+  font-size: 18px;
+}
+
+.metric:first-child {
+  margin-top: 0;
 }
 
 .metric-icon {
-  font-size: 16px;
+  font-size: 18px;
   line-height: 1;
   align-self: center;
+  margin-right: 5px;
   font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
 }
 
 .metric-label {
-  font-size: 14px;
+  font-size: 17px;
   font-weight: 600;
   letter-spacing: 0.01em;
   color: #a8b6c8;
+  margin-right: 6px;
 }
 
 .metric-value {
-  font-size: 19px;
+  font-size: 22px;
   font-weight: 700;
   color: #f1f5f9;
 }
 
 .metric-unit {
-  font-size: 13px;
+  margin-left: 4px;
+  font-size: 15px;
   font-weight: 600;
   color: #a8b6c8;
 }
 
 .current-apparent .metric-value {
-  font-size: 18px;
+  font-size: 24px;
 }
 
 .refresh-icon-btn {
-  margin-left: 8px;
-  width: 30px;
-  height: 30px;
+  margin-left: auto;
+  width: 26px;
+  height: 26px;
   background: #1e293b;
   color: #cbd5e1;
   border: 1px solid #334155;
@@ -750,19 +830,26 @@ onUnmounted(() => {
 }
 
 .updated-at {
-  margin-left: auto;
+  margin-left: 8px;
   font-size: 12px;
   color: #64748b;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .error-msg {
-  margin-left: 8px;
-  font-size: 12px;
+  margin-left: 4px;
+  font-size: 11px;
   color: #f87171;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .hourly-section {
-  flex: 4;
+  flex: 0 0 33%;
+  min-width: 0;
   min-height: 0;
 }
 
@@ -789,11 +876,30 @@ onUnmounted(() => {
 
   .weather-top {
     flex: none;
+    height: 360px;
     margin-bottom: 14px;
   }
 
   .daily-section {
     flex: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .weather-top {
+    flex-direction: column;
+    height: auto;
+  }
+
+  .current-card {
+    margin-right: 0;
+    margin-bottom: 12px;
+    min-height: 320px;
+  }
+
+  .hourly-section {
+    flex: none;
+    height: 320px;
   }
 }
 </style>

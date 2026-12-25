@@ -9,12 +9,27 @@
     </div>
 
     <div class="cal-body">
-      <!-- Big Today Number -->
+      <!-- Spiral-bound today calendar page -->
       <div class="today-hero">
-        <div class="today-num" :class="{ sunday: isSunday, saturday: isSaturday }">
-          {{ day }}
+        <div class="flip-cal">
+          <div class="flip-rings" aria-hidden="true">
+            <span v-for="n in 8" :key="n" class="ring"></span>
+          </div>
+          <Transition name="page-turn">
+            <div class="flip-page" :key="dateKey">
+              <div class="page-header">{{ year }}년 {{ month }}월</div>
+              <div class="page-body">
+                <div class="page-weekday" :class="{ sunday: isSunday, sat: isSaturday }">
+                  {{ weekdayKo }}
+                </div>
+                <div class="page-day" :class="{ sunday: isSunday, sat: isSaturday }">
+                  {{ day }}
+                </div>
+                <div class="page-sub">{{ month }}/{{ day }} ({{ weekdayShort }})</div>
+              </div>
+            </div>
+          </Transition>
         </div>
-        <div class="today-sub">{{ month }}/{{ day }} ({{ weekdayShort }})</div>
       </div>
 
       <!-- Mini Month Grid -->
@@ -73,6 +88,7 @@ const weekdayKo = computed(() => WEEKDAYS_KO[dayOfWeek.value])
 const weekdayShort = computed(() => WEEKDAYS_SHORT[dayOfWeek.value])
 const isSunday = computed(() => dayOfWeek.value === 0)
 const isSaturday = computed(() => dayOfWeek.value === 6)
+const dateKey = computed(() => `${year.value}-${month.value}-${day.value}`)
 
 const calendarCells = computed(() => {
   const y = year.value
@@ -152,6 +168,7 @@ const weekRows = computed(() => {
   min-height: 0;
 }
 
+/* Spiral-bound today page */
 .today-hero {
   flex: 1;
   min-width: 0;
@@ -160,36 +177,161 @@ const weekRows = computed(() => {
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding-right: 16px;
+  padding-right: 14px;
 }
 
-.today-num {
-  font-size: 184px;
-  line-height: 0.88;
+.flip-cal {
+  position: relative;
+  width: 100%;
+  max-width: 186px;
+  height: 234px;
+  margin-top: 8px;
+  perspective: 900px;
+}
+
+/* Stacked sheets peeking out underneath the current page */
+.flip-cal::before,
+.flip-cal::after {
+  content: '';
+  position: absolute;
+  border-radius: 14px;
+}
+
+.flip-cal::before {
+  z-index: 1;
+  top: 4px;
+  right: -4px;
+  bottom: -5px;
+  left: 4px;
+  background: #dbe3ee;
+  opacity: 0.8;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+}
+
+.flip-cal::after {
+  z-index: 0;
+  top: 8px;
+  right: -8px;
+  bottom: -10px;
+  left: 8px;
+  background: #94a3b8;
+  opacity: 0.45;
+}
+
+.flip-rings {
+  position: absolute;
+  z-index: 4;
+  top: -11px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.ring {
+  box-sizing: border-box;
+  width: 11px;
+  height: 22px;
+  border: 2.5px solid #cbd5e1;
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(148, 163, 184, 0.15), rgba(15, 23, 42, 0.55));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.65), inset 0 0 1px rgba(0, 0, 0, 0.6);
+}
+
+.flip-page {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  background: #f8fafc;
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  transform-origin: top center;
+  backface-visibility: hidden;
+}
+
+.page-header {
+  flex-shrink: 0;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+.page-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 8px 10px;
+}
+
+.page-weekday {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #475569;
+}
+
+.page-weekday.sunday,
+.page-day.sunday {
+  color: #dc2626;
+}
+
+.page-weekday.sat,
+.page-day.sat {
+  color: #2563eb;
+}
+
+.page-day {
+  font-size: 124px;
+  line-height: 0.95;
   font-weight: 800;
-  color: #f8fafc;
-  letter-spacing: -8px;
+  color: #0f172a;
+  letter-spacing: -5px;
 }
 
-.today-num.sunday {
-  color: #f87171;
-}
-
-.today-num.saturday {
-  color: #60a5fa;
-}
-
-.today-sub {
-  margin-top: 10px;
-  font-size: 18px;
-  color: #94a3b8;
+.page-sub {
+  margin-top: 2px;
+  font-size: 14px;
   font-weight: 600;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
 }
 
+/* Page-turn animation when the date rolls over at midnight */
+.page-turn-leave-active {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  transition: transform 650ms cubic-bezier(0.42, 0, 0.2, 1), opacity 650ms ease;
+  transform-origin: top center;
+  pointer-events: none;
+}
+
+.page-turn-leave-to {
+  transform: rotateX(110deg);
+  opacity: 0;
+}
+
+/* Mini month grid */
 .mini-grid-wrap {
   flex: 1.05;
   min-width: 0;
-  border-left: 1px solid #243044;
+  border-left: 1px solid #2c3a50;
   padding-left: 16px;
   display: flex;
   flex-direction: column;
@@ -206,16 +348,17 @@ const weekRows = computed(() => {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  border: 1px solid rgba(51, 65, 85, 0.45);
+  border: 1px solid rgba(148, 163, 184, 0.45);
   border-radius: 10px;
   overflow: hidden;
+  background: rgba(15, 23, 42, 0.3);
 }
 
 .mini-week-row {
   flex: 1;
   min-height: 0;
   display: flex;
-  border-bottom: 1px solid rgba(51, 65, 85, 0.35);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.24);
 }
 
 .mini-week-row:last-child {
@@ -227,7 +370,7 @@ const weekRows = computed(() => {
   text-align: center;
   font-size: 14px;
   line-height: 24px;
-  color: #64748b;
+  color: #94a3b8;
   font-weight: 700;
 }
 
@@ -237,9 +380,9 @@ const weekRows = computed(() => {
   align-items: center;
   justify-content: center;
   font-size: 16px;
-  color: #cbd5e1;
+  color: #e2e8f0;
   font-weight: 600;
-  border-right: 1px solid rgba(51, 65, 85, 0.35);
+  border-right: 1px solid rgba(148, 163, 184, 0.24);
 }
 
 .mini-day:last-child {
@@ -260,5 +403,6 @@ const weekRows = computed(() => {
   background: #3b82f6;
   color: #ffffff;
   font-weight: 800;
+  box-shadow: inset 0 0 0 1px #93c5fd;
 }
 </style>

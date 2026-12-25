@@ -34,6 +34,7 @@ def test_build_weather_payload():
             "apparent_temperature": -0.2,
             "relative_humidity_2m": 55,
             "wind_speed_10m": 2.5,
+            "wind_direction_10m": 315,
             "is_day": 0,
             "weather_code": 0,
         },
@@ -58,6 +59,7 @@ def test_build_weather_payload():
     assert payload["location"]["city"] == "서울"
     assert payload["current"]["temp"] == 3
     assert payload["current"]["label"] == "맑음"
+    assert payload["current"]["wind_direction"] == 315
     assert len(payload["hourly"]) == 12
     assert payload["hourly"][0]["hour"] == "19:00"
     assert len(payload["daily"]) == 7
